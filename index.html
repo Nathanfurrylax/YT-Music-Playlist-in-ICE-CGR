@@ -54,19 +54,19 @@ li button.actif{border-color:#c9a44c}
   <p id="titre">Chargement de la playlist…</p>
   <div class="ligne"><span id="temps">0:00</span><input type="range" id="barre" min="0" max="1000" value="0" aria-label="Position"><span id="duree">0:00</span></div>
   <div class="ligne">
-    <button id="prec" data-ic="prev" aria-label="Précédent"></button>
+    <button id="prec" data-ic="skip-back" aria-label="Précédent"></button>
     <button id="play" data-ic="play" aria-label="Lecture"></button>
-    <button id="suiv" data-ic="next" aria-label="Suivant"></button>
+    <button id="suiv" data-ic="skip-forward" aria-label="Suivant"></button>
   </div>
   <div class="ligne">
     <button id="alea" data-ic="shuffle" aria-label="Aléatoire" aria-pressed="false"></button>
-    <button id="micro" data-ic="mic" aria-label="Suivre le son" aria-pressed="false"></button>
-    <button id="effets" data-ic="lights" aria-label="Lumières" aria-pressed="true"></button>
-    <button id="tactile" data-ic="touch" aria-label="Toucher la vidéo (publicité)" aria-pressed="false"></button>
+    <button id="micro" data-ic="mic-off" aria-label="Suivre le son" aria-pressed="false"></button>
+    <button id="effets" data-ic="lightbulb" aria-label="Lumières" aria-pressed="true"></button>
+    <button id="tactile" data-ic="pointer" aria-label="Toucher la vidéo (publicité)" aria-pressed="false"></button>
   </div>
   <div class="ligne">
     <input type="text" id="lien" aria-label="Lien d’une playlist" placeholder="Lien de playlist">
-    <button id="charger" data-ic="open" aria-label="Ouvrir"></button>
+    <button id="charger" data-ic="folder-open" aria-label="Ouvrir"></button>
   </div>
   <p id="etat"></p>
   <ol id="liste"></ol>
@@ -189,21 +189,22 @@ $('charger').onclick=()=>{
 /* Son capté par le micro */
 let analyse,spectre,flux,ctx;
 $('micro').onclick=async()=>{
-  if(flux){flux.getTracks().forEach(t=>t.stop());ctx.close();flux=analyse=null;$('micro').setAttribute('aria-pressed',false);return}
+  if(flux){flux.getTracks().forEach(t=>t.stop());ctx.close();flux=analyse=null;$('micro').setAttribute('aria-pressed',false);icone($('micro'),'mic-off');return}
   try{
     flux=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
     analyse=ctx.createAnalyser();analyse.fftSize=256;analyse.smoothingTimeConstant=0;
     ctx.createMediaStreamSource(flux).connect(analyse);
     spectre=new Uint8Array(analyse.frequencyBinCount);
-    $('micro').setAttribute('aria-pressed',true);$('etat').textContent='';
+    $('micro').setAttribute('aria-pressed',true);icone($('micro'),'mic');$('etat').textContent='';
   }catch(e){$('etat').textContent='Micro refusé ou indisponible.'}
 };
 
 /* Salle façon ICE */
 let effets=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('effets').setAttribute('aria-pressed',effets);
-$('effets').onclick=()=>effets=basculer($('effets'));
+if(!effets)icone($('effets'),'lightbulb-off');
+$('effets').onclick=()=>{effets=basculer($('effets'));icone($('effets'),effets?'lightbulb':'lightbulb-off')};
 for(let i=0;i<5;i++)for(const cote of ['left','right']){
   const p=document.createElement('i');
   p.style[cote]=i*9+'%';p.style.top=p.style.bottom=i*7+'%';
